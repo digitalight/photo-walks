@@ -1,0 +1,6 @@
+{{- /* All walks in a project, in folder order. */ -}}
+{{- $out := slice -}}
+{{- range sort .RegularPages "File.ContentBaseName" -}}
+  {{- $out = $out | append (partialCached "walk.html" . .Path) -}}
+{{- end -}}
+{{- return $out -}}

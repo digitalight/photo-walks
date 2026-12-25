@@ -1,0 +1,36 @@
+# ---- The bits you'll want to change ----
+title = "Photo walks"
+
+# ---- You can leave these alone ----
+baseURL = "https://example.org/"   # GitHub fills in the real address when it publishes
+locale = "en-GB"
+timeZone = "Europe/London"
+buildFuture = true
+disableKinds = ["taxonomy", "term"]
+timeout = "15m"   # allows time to resize a big batch of photos
+
+# ---- More bits you might want to change ----
+[params]
+  owner = "Mike"
+  description = "A photo walk every week through 2027."
+  recentPhotos = 12   # how many recent photos to show on the front page
+
+[outputs]
+  home = ["html", "rss"]
+  section = ["html"]
+
+[outputFormats.rss]
+  baseName = "feed"   # people follow the site at /feed.xml
+
+[imaging]
+  resampleFilter = "lanczos"
+  [imaging.jpeg]
+    quality = 85
+
+[module.hugoVersion]
+  min = "0.170.0"
+
+# Publish only the resized copies of photos, never the originals.
+[[cascade]]
+  [cascade.build]
+    publishResources = false

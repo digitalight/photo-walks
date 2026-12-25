@@ -1,0 +1,13 @@
+{{- /* Flickr-style rows. Takes a slice of dicts: walk, image, n (position in its walk). */ -}}
+<ul class="rows">
+{{- range . -}}
+  {{- $ph := partialCached "photo.html" .image .walk.page.Path .image.Name -}}
+  {{- $r := div (float $ph.small.Width) $ph.small.Height -}}
+  <li style="--r:{{ printf "%.4f" $r }}">
+    <a href="{{ .walk.page.RelPermalink }}#photo-{{ .n }}"{{ if .open }} data-open="{{ .n }}"{{ end }}>
+      <img src="{{ $ph.small.RelPermalink }}" srcset="{{ $ph.small.RelPermalink }} {{ $ph.small.Width }}w, {{ $ph.medium.RelPermalink }} {{ $ph.medium.Width }}w" sizes="(max-width:600px) 100vw, 480px" width="{{ $ph.small.Width }}" height="{{ $ph.small.Height }}" loading="lazy" decoding="async" alt="{{ $ph.caption | default (printf "Photo %d from %s" .n .walk.name) }}">
+      <span class="over">{{ with $ph.caption }}<strong>{{ . }}</strong>{{ end }}{{ partial "exposure.html" $ph }}</span>
+    </a>
+  </li>
+{{- end -}}
+</ul>

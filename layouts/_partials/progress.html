@@ -1,0 +1,2 @@
+{{- $n := 0 -}}{{- range partialCached "walks.html" . .Path -}}{{- if .images -}}{{- $n = add $n 1 -}}{{- end -}}{{- end -}}
+<span>{{ with .Params.weeks }}{{ $n }} of {{ . }} walked{{ else }}{{ $n }} {{ cond (eq $n 1) "set" "sets" }}{{ end }}</span>

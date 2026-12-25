@@ -1,0 +1,4 @@
+{{- /* Shutter, aperture and ISO, with camera and lens underneath. */ -}}
+{{- if or .info .camera .lens -}}
+<span class="exif">{{ with .info }}<b>{{ range . }}<i>{{ . }}</i>{{ end }}</b>{{ end }}{{ with .camera }}<em>{{ . }}</em>{{ end }}{{ with .lens }}<em>{{ . }}</em>{{ end }}</span>
+{{- end -}}

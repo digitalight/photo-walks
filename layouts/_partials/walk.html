@@ -1,0 +1,32 @@
+{{- /* Everything the templates need to know about one walk (one folder of photos). */ -}}
+{{- $p := . -}}
+{{- $project := $p.CurrentSection -}}
+{{- $images := slice -}}
+{{- range $p.Resources -}}
+  {{- $ext := lower (path.Ext .Name) -}}
+  {{- if in (slice ".jpg" ".jpeg" ".png" ".webp") $ext -}}
+    {{- $images = $images | append . -}}
+  {{- else if in (slice ".heic" ".heif" ".tif" ".tiff" ".dng" ".avif") $ext -}}
+    {{- warnf "%s/%s was skipped: export it as a JPEG and upload it again." $p.File.Dir .Name -}}
+  {{- end -}}
+{{- end -}}
+{{- $images = sort $images "Name" -}}
+{{- $cover := "" -}}
+{{- with $images -}}{{- $cover = index . 0 -}}{{- end -}}
+{{- with $p.Params.cover -}}
+  {{- $want := lower . -}}
+  {{- $found := false -}}
+  {{- range $images -}}{{- if eq (lower .Name) $want -}}{{- $cover = . -}}{{- $found = true -}}{{- end -}}{{- end -}}
+  {{- if and $images (not $found) -}}{{- warnf "%s: cover photo %q isn't in the folder, so the first photo is used." $p.File.Dir $p.Params.cover -}}{{- end -}}
+{{- end -}}
+{{- $num := 0 -}}{{- $start := "" -}}{{- $when := "" -}}
+{{- if $project.Params.weeks -}}
+  {{- with findRE `[0-9]+` $p.File.ContentBaseName 1 -}}{{- $num = int (strings.TrimLeft "0" (index . 0)) -}}{{- end -}}
+  {{- $s := (time.AsTime $project.Params.start).AddDate 0 0 (int (mul 7 (sub $num 1))) -}}
+  {{- $e := $s.AddDate 0 0 6 -}}
+  {{- $start = $s.Format "2006-01-02" -}}
+  {{- $when = printf "%s to %s" ($s.Format (cond (eq $s.Month $e.Month) "2" "2 January")) ($e.Format "2 January 2006") -}}
+{{- end -}}
+{{- with $p.Params.walked -}}{{- $when = (time.AsTime .).Format "Monday 2 January 2006" -}}{{- end -}}
+{{- $name := $p.Title | default (cond (gt $num 0) (printf "Week %d" $num) (humanize $p.File.ContentBaseName)) -}}
+{{- return dict "page" $p "project" $project "images" $images "cover" $cover "num" $num "start" $start "when" $when "name" $name -}}

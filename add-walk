@@ -1,0 +1,125 @@
+#!/bin/bash
+# Adds a folder of photos to the site as that week's walk.
+#
+#   ./add-walk ~/Desktop/sunday-walk        works out the week from the photo dates
+#   ./add-walk 7 ~/Desktop/sunday-walk      puts them in week 7
+#   ./add-walk                              asks for the folder
+#
+# Photos are web-sized and have their location removed. Your originals are not changed.
+set -euo pipefail
+
+project="52-walks-2027"
+size=2400
+
+stop() { echo "$1" >&2; exit 1; }
+
+im=$(command -v magick || command -v convert) || stop "Run this first: brew install imagemagick exiftool"
+command -v exiftool >/dev/null || stop "Run this first: brew install imagemagick exiftool"
+
+week=""
+case $# in
+  0) echo "Drag the folder of photos here, then press Return:"; read -e folder ;;
+  1) folder=$1 ;;
+  2) week=$1; folder=$2 ;;
+  *) stop "Use it like this: ./add-walk ~/Desktop/sunday-walk" ;;
+esac
+[ -d "$folder" ] || stop "Can't find the folder: $folder"
+from=$(cd "$folder" && pwd)
+cd "$(dirname "$0")"
+
+shopt -s nullglob nocaseglob
+photos=("$from"/*.jpg "$from"/*.jpeg "$from"/*.png "$from"/*.heic "$from"/*.heif)
+raw=("$from"/*.nef "$from"/*.nrw "$from"/*.dng "$from"/*.cr[23] "$from"/*.arw "$from"/*.raf)
+[ ${#raw[@]} -eq 0 ] || echo "Note: ${#raw[@]} raw file(s) won't be added. Export them as JPEG first."
+[ ${#photos[@]} -gt 0 ] || stop "There are no JPEG, PNG or HEIC photos in that folder."
+
+# The walk's date is the earliest date taken.
+walked=$(exiftool -q -q -m -s3 -d %Y-%m-%d -DateTimeOriginal "${photos[@]}" | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' | sort | head -n 1 || true)
+
+if [ -z "$week" ]; then
+  first=$(sed -n 's/^start: *"\{0,1\}\([0-9-]*\).*/\1/p' "content/$project/_index.md")
+  week=$(perl -MTime::Local -e '
+    my @d = map { my @p = split /-/; @p == 3 ? timegm(0, 0, 12, $p[2], $p[1] - 1, $p[0]) : exit } @ARGV;
+    my $w = int(($d[0] - $d[1]) / 86400 / 7) + 1;
+    print $w if $d[0] >= $d[1] && $w <= 52' "${walked:-none}" "$first")
+  if [ -n "$week" ]; then
+    read -r -p "These were taken on $walked, which is week $week. Press Return to use it, or type another week: " other
+    week=${other:-$week}
+  else
+    read -r -p "Which week is this? " week
+  fi
+fi
+case "$week" in ''|*[!0-9]*) stop "The week should be a number from 1 to 52." ;; esac
+week=$((10#$week))
+dir=$(printf 'content/%s/week-%02d' "$project" "$week")
+[ -d "$dir" ] || stop "There is no week $week in $project."
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+srgb="/System/Library/ColorSync/Profiles/sRGB Profile.icc"
+colour=()
+[ ! -f "$srgb" ] || colour=(-profile "$srgb")
+
+count=0
+for photo in "${photos[@]}"; do
+  name=$(basename "$photo")
+  out="${name%.*}.jpg"
+  if [ -e "$dir/$out" ]; then echo "Skipped $name: already in week $week"; continue; fi
+  "$im" "$photo" -auto-orient -resize "${size}x${size}>" ${colour[@]+"${colour[@]}"} -quality 88 "$work/photo.jpg"
+
+  # Many DSLRs record the lens only in their own private notes, so copy it somewhere standard.
+  lens=()
+  if [ -z "$(exiftool -q -q -m -s3 -EXIF:LensModel "$photo")" ]; then
+    found=$(exiftool -q -q -m -s3 -Composite:LensID "$photo" | head -n 1)
+    case "$found" in ''|*Unknown*) found=$(exiftool -q -q -m -s3 -Lens "$photo" | head -n 1) ;; esac
+    case "$found" in ''|*Unknown*) ;; *) lens=("-EXIF:LensModel=$found") ;; esac
+  fi
+  exiftool -q -q -m -overwrite_original -gps:all= '-xmp-exif:gps*=' ${lens[@]+"${lens[@]}"} "$work/photo.jpg"
+  if [ -n "$(exiftool -q -q -m -gps:all '-xmp-exif:gps*' "$work/photo.jpg")" ]; then
+    stop "Couldn't remove the location from $name, so it wasn't added."
+  fi
+  mv "$work/photo.jpg" "$dir/$out"
+  echo "Added $out"
+  count=$((count + 1))
+done
+echo "$count photo(s) added to week $week."
+
+# Fill in any details that are still blank.
+page="$dir/index.md"
+ask() { # field, question
+  grep -q "^$1: *\"\"" "$page" || return 0
+  local answer
+  read -r -p "$2" answer || true
+  [ -z "$answer" ] || fill "$1" "$answer"
+}
+fill() { # field, value
+  FIELD=$1 VALUE=$2 perl -i -pe '
+    if (!$done && /^\Q$ENV{FIELD}\E: *""/) { my $v = $ENV{VALUE}; $v =~ s/([\\"])/\\$1/g; $_ = "$ENV{FIELD}: \"$v\"\n"; $done = 1 }' "$page"
+}
+echo
+echo "Details. Press Return to skip any of them."
+ask title "Title: "
+ask place "Where was it? "
+ask distance "How far, such as 4 miles? "
+if [ -n "$walked" ] && grep -q '^walked: *""' "$page"; then fill walked "$walked"; fi
+if [ -z "$(awk 'n >= 2 && NF; /^---[ \t]*$/ { n++ }' "$page")" ]; then
+  read -r -p "Notes: " notes || true
+  [ -z "${notes:-}" ] || printf '%s\n' "$notes" >> "$page"
+fi
+
+echo
+read -r -p "Put it on the website now? (y/n) " go || true
+case "${go:-n}" in
+  [yY]*)
+    git add "$dir"
+    if git diff --cached --quiet -- "$dir"; then
+      echo "Nothing has changed, so there is nothing to send."
+    else
+      git commit -q -m "Add week $week" -- "$dir"
+    fi
+    git pull -q --rebase --autostash
+    git push -q
+    echo "Sent. The site updates in a few minutes."
+    ;;
+  *) echo "Not sent. To add more notes, edit $page. Then run add-walk again or push it yourself." ;;
+esac

@@ -1,0 +1,25 @@
+{{ define "title" }}{{ .Site.Title }}{{ end }}
+{{ define "main" }}
+{{- $walked := slice -}}
+{{- range .Site.Sections -}}{{- range partialCached "walks.html" . .Path -}}{{- if .images -}}{{- $walked = $walked | append . -}}{{- end -}}{{- end -}}{{- end -}}
+{{- with $walked -}}
+  {{- $dated := where . "start" "ne" "" -}}
+  {{ partial "hero.html" (dict "walk" (index (last 1 (or $dated .)) 0) "link" true) }}
+{{- else -}}
+<section class="blank"><div><h1>{{ $.Site.Params.description }}</h1><p>The first photos will appear here after the first walk.</p></div></section>
+{{- end -}}
+{{- range .Site.Sections }}
+<section class="reel">
+  <div class="bar"><h2><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2><p>{{ partial "progress.html" . }} <a href="{{ .RelPermalink }}">See {{ if .Params.weeks }}every week{{ else }}them all{{ end }}</a></p></div>
+  {{ partial "film.html" (dict "project" . "strip" true) }}
+</section>
+{{- end }}
+{{- $recent := slice -}}
+{{- range collections.Reverse $walked -}}{{- $w := . -}}{{- range $i, $im := .images -}}{{- $recent = $recent | append (dict "walk" $w "image" $im "n" (add $i 1)) -}}{{- end -}}{{- end -}}
+{{- with $recent }}
+<section class="wrap">
+  <div class="bar"><h2>Recent photos</h2>{{ with site.GetPage "/photos" }}<a href="{{ .RelPermalink }}">See all photos</a>{{ end }}</div>
+  {{ partial "gallery.html" (first (int site.Params.recentPhotos) .) }}
+</section>
+{{- end }}
+{{ end }}

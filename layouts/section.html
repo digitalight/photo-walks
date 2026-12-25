@@ -1,0 +1,8 @@
+{{ define "main" }}
+<section class="wrap first">
+  <div class="bar"><h1>{{ .Title }}</h1>{{ partial "progress.html" . }}</div>
+  {{ with .Params.intro }}<p class="lead">{{ . }}</p>{{ end }}
+  {{ with .Content }}<div class="story">{{ . }}</div>{{ end }}
+  {{ partial "film.html" (dict "project" .) }}
+</section>
+{{ end }}

@@ -1,0 +1,47 @@
+# Rebuilds and publishes the site whenever you change anything on the main branch.
+name: Publish site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  HUGO_VERSION: 0.172.1
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Hugo
+        run: pipx install "hugo==${HUGO_VERSION}"
+      - name: Find the site address
+        id: pages
+        uses: actions/configure-pages@v6
+      - name: Reuse photos resized last time
+        uses: actions/cache@v6
+        with:
+          path: resources/_gen
+          key: photos-${{ github.run_id }}
+          restore-keys: photos-
+      - name: Build
+        run: hugo --gc --minify --baseURL "${{ steps.pages.outputs.base_url }}/"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+      - name: Publish
+        id: deploy
+        uses: actions/deploy-pages@v5

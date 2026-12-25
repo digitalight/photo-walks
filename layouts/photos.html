@@ -1,0 +1,13 @@
+{{ define "main" }}
+<section class="wrap first"><div class="bar"><h1>{{ .Title }}</h1></div>
+{{- $any := false }}
+{{- range .Site.Sections }}
+  {{- range collections.Reverse (partialCached "walks.html" . .Path) }}{{ $w := . }}{{ if .images }}{{ $any = true }}
+  {{- $items := slice }}{{ range $i, $im := .images }}{{ $items = $items | append (dict "walk" $w "image" $im "n" (add $i 1)) }}{{ end }}
+  <h2 class="small"><a href="{{ .page.RelPermalink }}">{{ if .num }}Week {{ .num }}{{ if .page.Title }}: {{ .name }}{{ end }}{{ else }}{{ .name }}{{ end }}</a></h2>
+  {{ partial "gallery.html" $items }}
+  {{- end }}{{ end }}
+{{- end }}
+{{- if not $any }}<p class="lead">Photos appear here as soon as the first walk is added.</p>{{ end }}
+</section>
+{{ end }}

@@ -1,0 +1,40 @@
+{{ define "title" }}{{ $w := partialCached "walk.html" . .Path }}{{ if and $w.num .Title }}Week {{ $w.num }}: {{ end }}{{ $w.name }}{{ end }}
+{{ define "social" }}{{ $w := partialCached "walk.html" . .Path }}{{ with $w.cover }}
+{{ $ph := partialCached "photo.html" . $w.page.Path .Name }}<meta property="og:title" content="{{ $w.name }}"><meta property="og:image" content="{{ ($ph.img.Fill "1200x630 jpeg").Permalink }}"><meta name="twitter:card" content="summary_large_image">{{ end }}{{ end }}
+{{ define "main" }}
+{{- $w := partialCached "walk.html" . .Path -}}
+{{- if $w.images -}}
+{{ partial "hero.html" (dict "walk" $w) }}
+{{- with strings.TrimSpace .Content }}
+<section class="wrap notes"><h2>Notes</h2><div>{{ . | safeHTML }}</div></section>
+{{- end }}
+{{- $items := slice }}{{ range $i, $im := $w.images }}{{ $items = $items | append (dict "walk" $w "image" $im "n" (add $i 1) "open" true) }}{{ end }}
+<section class="wrap" aria-label="Photos">{{ partial "gallery.html" $items }}</section>
+<dialog id="viewer" aria-label="Photo viewer">
+  <div class="track">
+  {{- range $i, $im := $w.images }}{{ $ph := partialCached "photo.html" $im $w.page.Path $im.Name }}
+    <figure tabindex="-1"><img data-src="{{ $ph.large.RelPermalink }}" width="{{ $ph.large.Width }}" height="{{ $ph.large.Height }}" alt="{{ $ph.caption | default (printf "Photo %d from %s" (add $i 1) $w.name) }}">
+    <figcaption><div>{{ with $ph.caption }}<strong>{{ . }}</strong>{{ end }}<span>{{ add $i 1 }} of {{ len $w.images }}</span></div>{{ partial "exposure.html" $ph }}</figcaption></figure>
+  {{- end }}
+  </div>
+  <button class="x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  <button class="prev" aria-label="Previous photo"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
+  <button class="next" aria-label="Next photo"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>
+</dialog>
+{{- else }}
+<section class="blank"><div><h1>{{ $w.name }}</h1>{{ with $w.when }}<p>{{ . }}</p>{{ end }}<p>No photos from this walk yet.</p></div></section>
+{{- end }}
+{{- $prev := "" }}{{ $next := "" }}{{ $seen := false }}
+{{- range partialCached "walks.html" .CurrentSection .CurrentSection.Path }}
+  {{- if eq .page.Path $.Path }}{{ $seen = true }}
+  {{- else if .images }}{{ if not $seen }}{{ $prev = . }}{{ else if not $next }}{{ $next = . }}{{ end }}{{ end }}
+{{- end }}
+<nav class="reel" aria-label="Other walks">
+  <div class="steps">
+  {{ with $prev }}<a href="{{ .page.RelPermalink }}" rel="prev"><small>{{ if .num }}Back to week {{ .num }}{{ else }}Previous{{ end }}</small>{{ .name }}</a>{{ end }}
+  {{ with $next }}<a class="fwd" href="{{ .page.RelPermalink }}" rel="next"><small>{{ if .num }}On to week {{ .num }}{{ else }}Next{{ end }}</small>{{ .name }}</a>{{ end }}
+  </div>
+  {{ partial "film.html" (dict "project" .CurrentSection "strip" true "current" .Path) }}
+  <p class="all"><a href="{{ .CurrentSection.RelPermalink }}">{{ if .CurrentSection.Params.weeks }}See every week{{ else }}See the whole project{{ end }}</a></p>
+</nav>
+{{ end }}

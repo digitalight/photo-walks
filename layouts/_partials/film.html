@@ -1,0 +1,18 @@
+{{- /* A project as film: every week is a frame. "strip" makes one sideways strip instead of a sheet. */ -}}
+{{- $weekly := .project.Params.weeks -}}{{- $current := .current | default "" -}}
+<ol class="film{{ if .strip }} strip{{ end }}"{{ if .strip }} tabindex="0" aria-label="Browse the weeks"{{ end }}>
+{{- range partialCached "walks.html" .project .project.Path -}}
+  {{- $w := . -}}
+  {{- if .images -}}
+    {{- $ph := partialCached "photo.html" .cover .page.Path .cover.Name -}}
+    {{- $t := $ph.img.Fill "480x360 webp q80" }}
+  <li{{ with .start }} data-start="{{ . }}"{{ end }}{{ if eq .page.Path $current }} class="here"{{ end }}><a href="{{ .page.RelPermalink }}"{{ if eq .page.Path $current }} aria-current="page"{{ end }}>
+    <img src="{{ $t.RelPermalink }}" width="480" height="360" loading="lazy" alt="">
+    <span>{{ with .num }}<b>{{ . }}</b>{{ end }}<i>{{ .name }}</i></span>
+  </a></li>
+  {{- else if $weekly }}
+  <li class="todo" data-start="{{ .start }}"><div>{{ .num }}</div>
+    <span><i>{{ with .page.Title }}{{ . }}{{ else }}{{ (time.AsTime $w.start).Format "2 January" }}{{ end }}</i></span></li>
+  {{- end -}}
+{{- end }}
+</ol>

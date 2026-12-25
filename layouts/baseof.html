@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>{{ block "title" . }}{{ .Title }}{{ end }}{{ if not .IsHome }} | {{ .Site.Title }}{{ end }}</title>
+{{- with .Site.Params.search }}<meta name="claude:search" content="{{ . }}">{{ end }}
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1d1a1b">
+<meta name="description" content="{{ .Site.Params.description }}">
+{{- with .Site.Home.OutputFormats.Get "rss" }}
+<link rel="alternate" type="application/rss+xml" title="{{ site.Title }}" href="{{ .RelPermalink }}">{{ end }}
+{{- block "social" . }}{{ end }}
+{{- $css := resources.Get "css/main.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}">
+{{- block "head" . }}{{ end }}
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="name" href="{{ .Site.Home.RelPermalink }}">{{ .Site.Title }}</a>
+  <nav>
+    {{- $here := . }}
+    {{- range .Site.Sections }}
+    <a href="{{ .RelPermalink }}"{{ if or (eq $here .) (eq $here.CurrentSection .) }} aria-current="true"{{ end }}>{{ .Title }}</a>
+    {{- end }}
+    {{- range slice "/photos" }}{{ with site.GetPage . }}
+    <a href="{{ .RelPermalink }}"{{ if eq $here . }} aria-current="page"{{ end }}>{{ .Title }}</a>
+    {{- end }}{{ end }}
+  </nav>
+</header>
+{{- with .Site.Params.notice }}<p class="notice">{{ . }}</p>{{ end }}
+<main id="main">{{ block "main" . }}{{ end }}</main>
+<footer><p>Photos © {{ .Site.Params.owner }}. Please ask before using them.</p>{{ with .Site.Home.OutputFormats.Get "rss" }}<p><a href="{{ .RelPermalink }}">Follow new walks by RSS</a></p>{{ end }}</footer>
+{{- $js := resources.Get "js/main.js" | minify | fingerprint }}
+<script src="{{ $js.RelPermalink }}" defer></script>
+</body>
+</html>

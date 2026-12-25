@@ -1,0 +1,38 @@
+{{- /* The feed: one entry per walk that has photos, newest first. */ -}}
+{{- $items := slice -}}
+{{- range .Site.Sections -}}
+  {{- range partialCached "walks.html" . .Path -}}
+    {{- if .images -}}
+      {{- $date := .page.Params.walked | default .start | default .page.Lastmod -}}
+      {{- $items = $items | append (dict "walk" . "date" (time.AsTime $date)) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- printf "<?xml version=\"1.0\" encoding=\"utf-8\"?>" | safeHTML }}
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>{{ .Site.Title | transform.XMLEscape | safeHTML }}</title>
+<link>{{ .Permalink }}</link>
+<description>{{ .Site.Params.description | transform.XMLEscape | safeHTML }}</description>
+<language>en-gb</language>
+{{- with .OutputFormats.Get "rss" }}
+<atom:link href="{{ .Permalink }}" rel="self" type="application/rss+xml"/>{{ end }}
+{{- range first 30 (sort $items "date" "desc") }}
+{{- $w := .walk }}
+{{- $ph := partialCached "photo.html" $w.cover $w.page.Path $w.cover.Name }}
+{{- $pic := $ph.img.Fit "1200x1200 jpeg q82" }}
+{{- $n := len $w.images }}
+{{- $title := $w.name }}{{ if and $w.num $w.page.Title }}{{ $title = printf "Week %d: %s" $w.num $w.name }}{{ end }}
+{{- $body := printf `<p><a href="%s"><img src="%s" width="%d" height="%d" alt=""></a></p>` $w.page.Permalink $pic.Permalink $pic.Width $pic.Height }}
+{{- with $w.page.Params.place }}{{ $body = printf "%s<p>%s</p>" $body (htmlEscape .) }}{{ end }}
+{{- $body = printf `%s%s<p><a href="%s">See %s</a></p>` $body $w.page.Content $w.page.Permalink (cond (eq $n 1) "the photo" (printf "all %d photos" $n)) }}
+<item>
+<title>{{ $title | transform.XMLEscape | safeHTML }}</title>
+<link>{{ $w.page.Permalink }}</link>
+<guid>{{ $w.page.Permalink }}</guid>
+<pubDate>{{ .date.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</pubDate>
+<description>{{ $body | transform.XMLEscape | safeHTML }}</description>
+</item>
+{{- end }}
+</channel>
+</rss>
