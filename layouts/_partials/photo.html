@@ -23,5 +23,5 @@
 {{- if and (findRE `[a-z]{3,}` $words) (not (findRE `(?i)^(img|image|dsc|dscf|pxl|dji|photo|screenshot|whatsapp|received|signal|gopr|mvimg)[ 0-9]*([0-9]|$)` $words)) (not (findRE `(?i)^whatsapp` $words)) -}}
   {{- $caption = printf "%s%s" (upper (substr $words 0 1)) (substr $words 1) -}}
 {{- end -}}
-{{- $large := $img.Fit "2200x2200 webp q82" -}}
-{{- return dict "img" $img "small" ($img.Fit "640x640 webp q82") "medium" ($img.Fit "1280x1280 webp q82") "large" $large "caption" $caption "info" $info "camera" $camera "lens" $lens -}}
+{{- $large := $img.Fit "2048x2048 avif q60" -}}
+{{- return dict "img" $img "small" ($img.Fit "640x640 avif q60") "medium" ($img.Fit "1280x1280 avif q60") "fallback" ($img.Fit "1280x1280 webp q75") "large" $large "caption" $caption "info" $info "camera" $camera "lens" $lens -}}

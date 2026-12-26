@@ -25,7 +25,7 @@ If the site ever stops publishing, look at the latest run in the repository's **
    ./add-walk ~/Desktop/sunday-walk
    ```
 
-`add-walk` works out the week from the dates the photos were taken, shrinks them to 2,400 pixels, turns HEIC into JPEG and removes GPS location. It then asks for the title, place, distance and notes, and offers to put the walk on the website. Your own files aren't changed.
+`add-walk` works out the week from the dates the photos were taken, shrinks them to 2,048 pixels, turns HEIC into JPEG and removes GPS location. It then asks for the title, place, distance and notes, and offers to put the walk on the website. Your own files aren't changed.
 
 Run `./add-walk` with nothing after it and you can drag the folder in. Use `./add-walk 7 ~/Desktop/sunday-walk` to choose the week yourself.
 
@@ -59,9 +59,9 @@ On github.com, open the week's folder in `content/52-walks-2027`, choose **Add f
 
 ### Web optimising
 
-The site does this for you. Each time it publishes, every photo is turned upright and saved as small, medium and large WebP copies, and each visitor's browser picks the size it needs. The originals are never put on the website.
+The site does this for you. Each time it publishes, every photo is turned upright and saved as small, medium and large AVIF copies, with a WebP copy for older devices, and each visitor's browser picks the size it needs. The originals are never put on the website.
 
-Smaller uploads are still worthwhile, because GitHub keeps every original. `add-walk` takes care of that. Without it, export at about 2,400 pixels on the long side in sRGB.
+Smaller uploads are still worthwhile, because GitHub keeps every original. `add-walk` takes care of that. Without it, export at about 2,048 pixels on the long side in sRGB.
 
 ### Location data
 
@@ -73,7 +73,7 @@ People can follow new walks at `/feed.xml` on your site, and there is a link in 
 
 ## Space
 
-GitHub limits a published site to 1 GB and recommends keeping the repository under 1 GB too. At 1.5 MB a photo, ten photos a week comes to about 780 MB of uploads for the year.
+GitHub limits a published site to 1 GB and recommends keeping the repository under 1 GB too. Photos added with `add-walk` are usually well under 1 MB each, so ten a week should come to a few hundred MB a year.
 
 ## Add another project
 

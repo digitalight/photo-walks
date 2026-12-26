@@ -13,7 +13,7 @@
 <dialog id="viewer" aria-label="Photo viewer">
   <div class="track">
   {{- range $i, $im := $w.images }}{{ $ph := partialCached "photo.html" $im $w.page.Path $im.Name }}
-    <figure tabindex="-1"><img data-src="{{ $ph.large.RelPermalink }}" width="{{ $ph.large.Width }}" height="{{ $ph.large.Height }}" alt="{{ $ph.caption | default (printf "Photo %d from %s" (add $i 1) $w.name) }}">
+    <figure tabindex="-1"><img data-src="{{ $ph.fallback.RelPermalink }}" data-srcset="{{ $ph.medium.RelPermalink }} {{ $ph.medium.Width }}w, {{ $ph.large.RelPermalink }} {{ $ph.large.Width }}w" sizes="100vw" width="{{ $ph.large.Width }}" height="{{ $ph.large.Height }}" alt="{{ $ph.caption | default (printf "Photo %d from %s" (add $i 1) $w.name) }}">
     <figcaption><div>{{ with $ph.caption }}<strong>{{ . }}</strong>{{ end }}<span>{{ add $i 1 }} of {{ len $w.images }}</span></div>{{ partial "exposure.html" $ph }}</figcaption></figure>
   {{- end }}
   </div>

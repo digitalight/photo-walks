@@ -21,7 +21,10 @@ if (viewer) {
   let at = 0;
   const load = i => {
     const img = slides[i]?.querySelector('img');
-    if (img && !img.src) img.src = img.dataset.src;
+    if (!img || img.src || img.srcset) return;
+    // Older browsers can't show AVIF, so they get the WebP copy.
+    img.onerror = () => { img.onerror = null; img.removeAttribute('srcset'); img.src = img.dataset.src; };
+    img.srcset = img.dataset.srcset;
   };
   const show = i => {
     at = i;

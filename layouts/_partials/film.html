@@ -5,7 +5,7 @@
   {{- $w := . -}}
   {{- if .images -}}
     {{- $ph := partialCached "photo.html" .cover .page.Path .cover.Name -}}
-    {{- $t := $ph.img.Fill "480x360 webp q80" }}
+    {{- $t := $ph.img.Fill "480x360 webp q75" }}
   <li{{ with .start }} data-start="{{ . }}"{{ end }}{{ if eq .page.Path $current }} class="here"{{ end }}><a href="{{ .page.RelPermalink }}"{{ if eq .page.Path $current }} aria-current="page"{{ end }}>
     <img src="{{ $t.RelPermalink }}" width="480" height="360" loading="lazy" alt="">
     <span>{{ with .num }}<b>{{ . }}</b>{{ end }}<i>{{ .name }}</i></span>

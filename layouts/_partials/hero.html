@@ -3,7 +3,7 @@
 {{- $n := 1 -}}{{- range $i, $im := $w.images -}}{{- if eq $im.Name $w.cover.Name -}}{{- $n = add $i 1 -}}{{- end -}}{{- end -}}
 <section class="hero">
   <a href="{{ $w.page.RelPermalink }}{{ if not .link }}#photo-{{ $n }}{{ end }}"{{ if not .link }} data-open="{{ $n }}"{{ else }} tabindex="-1"{{ end }}>
-    <img src="{{ $ph.medium.RelPermalink }}" srcset="{{ $ph.medium.RelPermalink }} {{ $ph.medium.Width }}w, {{ $ph.large.RelPermalink }} {{ $ph.large.Width }}w" sizes="100vw" width="{{ $ph.large.Width }}" height="{{ $ph.large.Height }}" alt="{{ $ph.caption | default (printf "Cover photo for %s" $w.name) }}" fetchpriority="high">
+    <picture><source type="image/avif" srcset="{{ $ph.medium.RelPermalink }} {{ $ph.medium.Width }}w, {{ $ph.large.RelPermalink }} {{ $ph.large.Width }}w" sizes="100vw"><img src="{{ $ph.fallback.RelPermalink }}" width="{{ $ph.large.Width }}" height="{{ $ph.large.Height }}" alt="{{ $ph.caption | default (printf "Cover photo for %s" $w.name) }}" fetchpriority="high"></picture>
   </a>
   <div class="under">
     <div class="title">

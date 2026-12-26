@@ -7,7 +7,7 @@ locale = "en-GB"
 timeZone = "Europe/London"
 buildFuture = true
 disableKinds = ["taxonomy", "term"]
-timeout = "15m"   # allows time to resize a big batch of photos
+timeout = "60m"   # allows time to resize a big batch of photos
 
 # ---- More bits you might want to change ----
 [params]

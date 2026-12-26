@@ -9,7 +9,7 @@
 set -euo pipefail
 
 project="52-walks-2027"
-size=2400
+size=2048
 
 stop() { echo "$1" >&2; exit 1; }
 
@@ -65,7 +65,7 @@ for photo in "${photos[@]}"; do
   name=$(basename "$photo")
   out="${name%.*}.jpg"
   if [ -e "$dir/$out" ]; then echo "Skipped $name: already in week $week"; continue; fi
-  "$im" "$photo" -auto-orient -resize "${size}x${size}>" ${colour[@]+"${colour[@]}"} -quality 88 "$work/photo.jpg"
+  "$im" "$photo" -auto-orient -resize "${size}x${size}>" ${colour[@]+"${colour[@]}"} -quality 85 "$work/photo.jpg"
 
   # Many DSLRs record the lens only in their own private notes, so copy it somewhere standard.
   lens=()
